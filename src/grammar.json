@@ -2440,11 +2440,13 @@
                   "type": "FIELD",
                   "name": "op",
                   "content": {
-                    "type": "TOKEN",
+                    "type": "ALIAS",
                     "content": {
-                      "type": "STRING",
-                      "value": " > "
-                    }
+                      "type": "SYMBOL",
+                      "name": "_spaced_gt"
+                    },
+                    "named": false,
+                    "value": " > "
                   }
                 },
                 {
@@ -2480,11 +2482,13 @@
                   "type": "FIELD",
                   "name": "op",
                   "content": {
-                    "type": "TOKEN",
+                    "type": "ALIAS",
                     "content": {
-                      "type": "STRING",
-                      "value": " < "
-                    }
+                      "type": "SYMBOL",
+                      "name": "_spaced_lt"
+                    },
+                    "named": false,
+                    "value": " < "
                   }
                 },
                 {
@@ -2631,11 +2635,13 @@
                   "type": "FIELD",
                   "name": "op",
                   "content": {
-                    "type": "TOKEN",
+                    "type": "ALIAS",
                     "content": {
-                      "type": "STRING",
-                      "value": " >>"
-                    }
+                      "type": "SYMBOL",
+                      "name": "_spaced_shr"
+                    },
+                    "named": false,
+                    "value": " >>"
                   }
                 },
                 {
@@ -6712,6 +6718,18 @@
     {
       "type": "SYMBOL",
       "name": "_doc_comment_content"
+    },
+    {
+      "type": "SYMBOL",
+      "name": "_spaced_gt"
+    },
+    {
+      "type": "SYMBOL",
+      "name": "_spaced_lt"
+    },
+    {
+      "type": "SYMBOL",
+      "name": "_spaced_shr"
     }
   ],
   "inline": [
@@ -6725,5 +6743,6 @@
     "lit",
     "exp_nullary",
     "typ_nullary"
-  ]
+  ],
+  "reserved": {}
 }

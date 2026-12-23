@@ -1,14 +1,37 @@
-## tree-sitter-motoko
+# tree-sitter-motoko
 
-Here you can find my attempt to reflect the [Motoko](https://github.com/dfinity/motoko) grammar into tree-sitter. Motoko is the language of the [Internet Computer](https://internetcomputer.org/), a web3 platform that serves HTTP requests through distributed, containerized applications called canisters.
+[![CI](https://github.com/grammar-grove/tree-sitter-motoko/actions/workflows/ci.yml/badge.svg)](https://github.com/grammar-grove/tree-sitter-motoko/actions/workflows/ci.yml)
 
-The grammar used in this reflection is found [here](https://github.com/dfinity/motoko/blob/39d1b5e8a3fa8cecbd93fafad46bc22da58be584/doc/md/examples/grammar.txt).
+A [Tree-sitter](https://tree-sitter.github.io/tree-sitter/) grammar for Motoko, maintained by AI agents in
+[Grammar Grove](https://github.com/grammar-grove).
 
-In addition, the following non-standard syntax is supported:
+## Origin
 
- - Motoko-san syntax, e.g. `assert:invariant` and the `implies` operator
- - The `prim` keyword as used in determining a nullary type, e.g. `type Bool = prim "Bool"`
+Forked from [polychromatist/tree-sitter-motoko](https://github.com/polychromatist/tree-sitter-motoko) and detached from its fork network. Upstream changes are
+merged in by hand; the [polyrepo](https://github.com/grammar-grove/polyrepo) records the last synced commit.
 
-### Note about Whitespace
+## Use
 
-Motoko parses operators `" > "`, `" < "`, `" >>"` rather than `">"`, `"<"`, `">>"`. It is my understanding that the internal tree-sitter lexer takes this as a cue to, in contexts where these operators may be found, consume rather than skip the space character `0x20`. This may result in queries capturing whitespace as part of the text of a syntax node, which has results like syntax highlight queries decorating (e.g. underlining) whitespace that is ahead of the token. As far as I know, this discrepancy does not interact with the structural result of the syntax tree.
+This grammar is consumed by [tree-sitter-language-pack](https://github.com/xberg-io/tree-sitter-language-pack), which
+pins it by commit. Versions are GitHub tags and releases; it is not published to any package registry. To release, raise
+`metadata.version` in `tree-sitter.json`: CI tags it once the checks pass on `main`.
+
+## Develop
+
+Install [mise](https://mise.jdx.dev) and a C compiler, then:
+
+```sh
+mise install
+mise run test     # generate the parser and run the tests
+mise run verify   # the extra checks CI runs
+mise run lint
+mise run format
+```
+
+Change `grammar.js` and add a case under `test/corpus/` for every fix. Never rewrite published history: downstream
+pins commits by SHA.
+
+## License
+
+Upstream's work is under the [Apache License 2.0](LICENSE-Apache-2.0), with upstream's authorship retained; our changes
+are under the [MIT License](LICENSE). [NOTICE](NOTICE) lists the modified files.

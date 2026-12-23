@@ -1,0 +1,16 @@
+tree-sitter-motoko
+
+This product includes tree-sitter-motoko by polychromatist
+(https://github.com/polychromatist/tree-sitter-motoko), licensed under the Apache License, Version 2.0; see
+LICENSE-Apache-2.0. Upstream's grammar follows the grammar published with Motoko (https://github.com/dfinity/motoko).
+
+Modifications were made to upstream's files at commit a172fd1ddc09b9c3806c0d6ecd71ee2f5160aebc:
+
+- grammar.js, src/scanner.c: the spaced binary operators " > ", " < " and " >>" are lexed by the external scanner, so
+  that names no longer include the preceding space (changed by tree-sitter-language-pack, Kreuzberg, Inc.).
+- grammar.js, src/scanner.c, queries/highlights.scm: line endings and formatting. queries/highlights.scm was
+  helix-queries/highlights.scm.
+- tree-sitter.json: metadata updated. The files under src/ other than scanner.c are regenerated.
+
+queries/tags.scm and test/ are not part of upstream's work and are licensed under the MIT License; see LICENSE, which
+also covers the modifications listed above.

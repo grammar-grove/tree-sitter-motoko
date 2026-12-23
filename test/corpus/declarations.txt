@@ -1,0 +1,624 @@
+================================================================================
+Imports and a module
+================================================================================
+
+import Debug "mo:base/Debug";
+import { map; filter } "mo:base/Array";
+
+module Math {
+  public let zero : Nat = 0;
+  public func add(a : Nat, b : Nat) : Nat { a + b };
+};
+
+--------------------------------------------------------------------------------
+
+(prog
+  (imp
+    (variable
+      (name))
+    (text))
+  (imp
+    (pat_obj
+      (pat_field
+        (name))
+      (pat_field
+        (name)))
+    (text))
+  (dec_obj
+    (obj_sort)
+    (name)
+    (dec_field
+      (vis)
+      (dec_let
+        (pat
+          (pat_bin
+            (variable
+              (name))
+            (typ_id
+              (name))))
+        (nat)))
+    (dec_field
+      (vis)
+      (dec_func
+        (name)
+        (pat_tuple
+          (pat_bin
+            (parameter
+              (name))
+            (typ_id
+              (name)))
+          (pat_bin
+            (parameter
+              (name))
+            (typ_id
+              (name))))
+        (typ_id
+          (name))
+        (block
+          (exp_bin
+            (variable
+              (name))
+            (variable
+              (name))))))))
+
+================================================================================
+Actor with stable state and async functions
+================================================================================
+
+actor Counter {
+  stable var count : Nat = 0;
+
+  public shared (msg) func inc() : async Nat {
+    count += 1;
+    await log(msg.caller);
+    count
+  };
+
+  public query func get() : async Nat { return count };
+};
+
+--------------------------------------------------------------------------------
+
+(prog
+  (dec_obj
+    (obj_sort)
+    (name)
+    (dec_field
+      (stab)
+      (dec_var
+        (name)
+        (typ_id
+          (name))
+        (nat)))
+    (dec_field
+      (vis)
+      (dec_func
+        (shared_pat_opt
+          (pat_tuple
+            (variable
+              (name))))
+        (name)
+        (pat_tuple)
+        (typ_pre
+          (typ_async
+            (typ_id
+              (name))))
+        (block
+          (binassign_exp
+            (variable
+              (name))
+            (nat))
+          (await_exp
+            (call_exp
+              (variable
+                (name))
+              (tuple
+                (exp_post
+                  (member
+                    (variable
+                      (name))
+                    (name))))))
+          (variable
+            (name)))))
+    (dec_field
+      (vis)
+      (dec_func
+        (shared_pat_opt
+          (query))
+        (name)
+        (pat_tuple)
+        (typ_pre
+          (typ_async
+            (typ_id
+              (name))))
+        (block
+          (return_exp
+            (variable
+              (name))))))))
+
+================================================================================
+Actor class and object
+================================================================================
+
+actor class Bucket(n : Nat) = this {
+  private let size = n;
+};
+
+object point {
+  public var x = 0;
+};
+
+--------------------------------------------------------------------------------
+
+(prog
+  (dec_class
+    (obj_sort)
+    (name)
+    (pat_tuple
+      (pat_bin
+        (parameter
+          (name))
+        (typ_id
+          (name))))
+    (name)
+    (dec_field
+      (vis)
+      (dec_let
+        (pat
+          (variable
+            (name)))
+        (variable
+          (name)))))
+  (dec_obj
+    (obj_sort)
+    (name)
+    (dec_field
+      (vis)
+      (dec_var
+        (name)
+        (nat)))))
+
+================================================================================
+Type declarations
+================================================================================
+
+type List<T> = ?(T, List<T>);
+type Color = { #red; #rgb : (Nat8, Nat8, Nat8) };
+type User = { id : Nat; var name : Text; tags : [var Text] };
+type Handler = (Nat, Text) -> async* ();
+
+--------------------------------------------------------------------------------
+
+(prog
+  (dec_type
+    (name)
+    (typ_bind
+      (name))
+    (typ_un
+      (typ_tuple
+        (typ_item
+          (typ_id
+            (name)))
+        (typ_item
+          (typ_id
+            (name)
+            (typ_args
+              (typ_id
+                (name))))))))
+  (dec_type
+    (name)
+    (typ_variant
+      (typ_tag
+        (name))
+      (typ_tag
+        (name)
+        (typ_tuple
+          (typ_item
+            (typ_id
+              (name)))
+          (typ_item
+            (typ_id
+              (name)))
+          (typ_item
+            (typ_id
+              (name)))))))
+  (dec_type
+    (name)
+    (typ_obj
+      (typ_member
+        (name)
+        (typ_id
+          (name)))
+      (typ_member
+        (name)
+        (typ_id
+          (name)))
+      (typ_member
+        (name)
+        (typ_array
+          (typ_id
+            (name))))))
+  (dec_type
+    (name)
+    (typ_func
+      (typ_tuple
+        (typ_item
+          (typ_id
+            (name)))
+        (typ_item
+          (typ_id
+            (name))))
+      (typ_pre
+        (typ_asyncstar
+          (typ_tuple))))))
+
+================================================================================
+Switch, patterns and variants
+================================================================================
+
+func area(s : Shape) : Float {
+  switch (s) {
+    case (#circle r) { 3.14 * r * r };
+    case (#rect { w; h }) w * h;
+    case _ 0.0;
+  }
+};
+
+--------------------------------------------------------------------------------
+
+(prog
+  (dec_func
+    (name)
+    (pat_tuple
+      (pat_bin
+        (parameter
+          (name))
+        (typ_id
+          (name))))
+    (typ_id
+      (name))
+    (block
+      (switch_exp
+        (tuple
+          (variable
+            (name)))
+        (case_exp
+          (pat_tuple
+            (pat_un
+              (pat_variant
+                (name)
+                (variable
+                  (name)))))
+          (block
+            (exp_bin
+              (exp_bin
+                (float)
+                (variable
+                  (name)))
+              (variable
+                (name)))))
+        (case_exp
+          (pat_tuple
+            (pat_un
+              (pat_variant
+                (name)
+                (pat_obj
+                  (pat_field
+                    (name))
+                  (pat_field
+                    (name))))))
+          (exp_bin
+            (variable
+              (name))
+            (variable
+              (name))))
+        (case_exp
+          (placeholder)
+          (float))))))
+
+================================================================================
+Control flow
+================================================================================
+
+func run(xs : [Nat]) {
+  var i = 0;
+  while (i < xs.size()) { i += 1 };
+  for (x in xs.vals()) { if (x > 1) { Debug.print(debug_show x) } else return };
+  label l loop { break l } while (true);
+};
+
+--------------------------------------------------------------------------------
+
+(prog
+  (dec_func
+    (name)
+    (pat_tuple
+      (pat_bin
+        (parameter
+          (name))
+        (typ_array
+          (typ_id
+            (name)))))
+    (block
+      (dec_var
+        (name)
+        (nat))
+      (while_exp
+        (tuple
+          (exp_bin
+            (variable
+              (name))
+            (call_exp
+              (exp_post
+                (member
+                  (variable
+                    (name))
+                  (name)))
+              (tuple))))
+        (block
+          (binassign_exp
+            (variable
+              (name))
+            (nat))))
+      (for_exp
+        (pat
+          (variable
+            (name)))
+        (call_exp
+          (exp_post
+            (member
+              (variable
+                (name))
+              (name)))
+          (tuple))
+        (block
+          (if_else_exp
+            (tuple
+              (exp_bin
+                (variable
+                  (name))
+                (nat)))
+            (block
+              (call_exp
+                (exp_post
+                  (member
+                    (variable
+                      (name))
+                    (name)))
+                (tuple
+                  (exp_un
+                    (debug_show
+                      (variable
+                        (name)))))))
+            (return_exp))))
+      (label_exp
+        (name)
+        (loop_while_exp
+          (block
+            (break_exp
+              (name)))
+          (tuple
+            (bool)))))))
+
+================================================================================
+Spaced operators and type arguments
+================================================================================
+
+let a = x > y;
+let b = x < y;
+let c = x >> 2;
+let d = f<Nat>(x);
+let e : Buffer.Buffer<List<Nat>> = g();
+
+--------------------------------------------------------------------------------
+
+(prog
+  (dec_let
+    (pat
+      (variable
+        (name)))
+    (exp_bin
+      (variable
+        (name))
+      (variable
+        (name))))
+  (dec_let
+    (pat
+      (variable
+        (name)))
+    (exp_bin
+      (variable
+        (name))
+      (variable
+        (name))))
+  (dec_let
+    (pat
+      (variable
+        (name)))
+    (exp_bin
+      (variable
+        (name))
+      (nat)))
+  (dec_let
+    (pat
+      (variable
+        (name)))
+    (call_exp
+      (variable
+        (name))
+      (typ_args
+        (typ_id
+          (name)))
+      (tuple
+        (variable
+          (name)))))
+  (dec_let
+    (pat
+      (pat_bin
+        (variable
+          (name))
+        (typ_id
+          (name)
+          (name)
+          (typ_args
+            (typ_id
+              (name)
+              (typ_args
+                (typ_id
+                  (name))))))))
+    (call_exp
+      (variable
+        (name))
+      (tuple))))
+
+================================================================================
+Literals, collections and options
+================================================================================
+
+let n = 1_000;
+let h = 0xFF;
+let f = 1.5e3;
+let t = "hi\n" # "there";
+let ch = 'a';
+let xs = [var 1, 2];
+let r = { base with name = "x" };
+let o = do ? { opt! };
+
+--------------------------------------------------------------------------------
+
+(prog
+  (dec_let
+    (pat
+      (variable
+        (name)))
+    (nat))
+  (dec_let
+    (pat
+      (variable
+        (name)))
+    (nat))
+  (dec_let
+    (pat
+      (variable
+        (name)))
+    (float))
+  (dec_let
+    (pat
+      (variable
+        (name)))
+    (exp_bin
+      (text
+        (escape))
+      (text)))
+  (dec_let
+    (pat
+      (variable
+        (name)))
+    (char
+      (utf8_enc)))
+  (dec_let
+    (pat
+      (variable
+        (name)))
+    (array_exp
+      (nat)
+      (nat)))
+  (dec_let
+    (pat
+      (variable
+        (name)))
+    (object
+      (obj_composite
+        (variable
+          (name))
+        (obj_extension
+          (exp_field
+            (name)
+            (text))))))
+  (dec_let
+    (pat
+      (variable
+        (name)))
+    (do_exp
+      (block
+        (exp_post
+          (null_break_exp
+            (variable
+              (name))))))))
+
+================================================================================
+Comments
+================================================================================
+
+/// Documentation.
+// A line comment.
+/* A block /* nested */ comment. */
+let x = 1;
+
+--------------------------------------------------------------------------------
+
+(prog
+  (doc_comment)
+  (line_comment)
+  (block_comment)
+  (dec_let
+    (pat
+      (variable
+        (name)))
+    (nat)))
+
+================================================================================
+Errors, assertions and let-else
+================================================================================
+
+func f() : async () {
+  try { await g() } catch (e) { throw e };
+  assert x == 1;
+  let ?v = opt else return;
+  ignore async* h();
+};
+
+--------------------------------------------------------------------------------
+
+(prog
+  (dec_func
+    (name)
+    (pat_tuple)
+    (typ_pre
+      (typ_async
+        (typ_tuple)))
+    (block
+      (try_exp
+        (block
+          (await_exp
+            (call_exp
+              (variable
+                (name))
+              (tuple))))
+        (catch_exp
+          (pat_tuple
+            (variable
+              (name)))
+          (block
+            (throw_exp
+              (variable
+                (name))))))
+      (assert_exp
+        (exp_bin
+          (variable
+            (name))
+          (nat)))
+      (dec_let_else
+        (pat
+          (pat_un
+            (variable
+              (name))))
+        (variable
+          (name))
+        (return_exp))
+      (ignore_exp
+        (asyncstar_exp
+          (call_exp
+            (variable
+              (name))
+            (tuple)))))))
