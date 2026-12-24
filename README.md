@@ -31,6 +31,13 @@ mise run format
 Change `grammar.js` and add a case under `test/corpus/` for every fix. Never rewrite published history: downstream
 pins commits by SHA.
 
+## Known limitations
+
+- Privileged `@` identifiers (`@Iter`, `@text_of_Nat`), used only by the compiler's own prelude and tests, are errors.
+- `moc` reads `f [x]`, `f -x` and `f #tag` differently depending on the spaces; the grammar does not, so such code after
+  a bare `if`, `while` or `switch` head can get another tree than the compiler's.
+- `.most` stable signature files are not Motoko programs and are not parsed.
+
 ## License
 
 Upstream's work is under the [Apache License 2.0](LICENSE-Apache-2.0), with upstream's authorship retained; our changes

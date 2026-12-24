@@ -12,7 +12,15 @@
         "named": true
       },
       {
+        "type": "dec_include",
+        "named": true
+      },
+      {
         "type": "dec_let",
+        "named": true
+      },
+      {
+        "type": "dec_mixin",
         "named": true
       },
       {
@@ -51,6 +59,10 @@
       },
       {
         "type": "await_exp",
+        "named": true
+      },
+      {
+        "type": "awaitquest_exp",
         "named": true
       },
       {
@@ -131,6 +143,10 @@
       },
       {
         "type": "loop_while_exp",
+        "named": true
+      },
+      {
+        "type": "null_coalesce_exp",
         "named": true
       },
       {
@@ -332,6 +348,10 @@
             "named": true
           },
           {
+            "type": "do_exp",
+            "named": true
+          },
+          {
             "type": "exp_annotated",
             "named": true
           },
@@ -396,7 +416,7 @@
     "named": true,
     "fields": {},
     "children": {
-      "multiple": false,
+      "multiple": true,
       "required": true,
       "types": [
         {
@@ -413,6 +433,10 @@
         },
         {
           "type": "exp_nondec",
+          "named": true
+        },
+        {
+          "type": "parenthetical",
           "named": true
         }
       ]
@@ -448,6 +472,34 @@
   },
   {
     "type": "await_exp",
+    "named": true,
+    "fields": {
+      "value": {
+        "multiple": false,
+        "required": true,
+        "types": [
+          {
+            "type": "block",
+            "named": true
+          },
+          {
+            "type": "dec_nonvar",
+            "named": true
+          },
+          {
+            "type": "dec_var",
+            "named": true
+          },
+          {
+            "type": "exp_nondec",
+            "named": true
+          }
+        ]
+      }
+    }
+  },
+  {
+    "type": "awaitquest_exp",
     "named": true,
     "fields": {
       "value": {
@@ -518,6 +570,10 @@
             "named": true
           },
           {
+            "type": "do_exp",
+            "named": true
+          },
+          {
             "type": "exp_annotated",
             "named": true
           },
@@ -552,6 +608,10 @@
         "required": true,
         "types": [
           {
+            "type": "#=",
+            "named": false
+          },
+          {
             "type": "%=",
             "named": false
           },
@@ -568,7 +628,7 @@
             "named": false
           },
           {
-            "type": "**-",
+            "type": "**=",
             "named": false
           },
           {
@@ -609,10 +669,6 @@
           },
           {
             "type": ">>=",
-            "named": false
-          },
-          {
-            "type": "@=",
             "named": false
           },
           {
@@ -673,12 +729,6 @@
     }
   },
   {
-    "type": "block_comment",
-    "named": true,
-    "extra": true,
-    "fields": {}
-  },
-  {
     "type": "bool",
     "named": true,
     "fields": {}
@@ -689,7 +739,7 @@
     "fields": {
       "label_name": {
         "multiple": false,
-        "required": true,
+        "required": false,
         "types": [
           {
             "type": "name",
@@ -702,17 +752,20 @@
         "required": false,
         "types": [
           {
-            "type": "exp_nullary",
+            "type": "dec_nonvar",
+            "named": true
+          },
+          {
+            "type": "dec_var",
+            "named": true
+          },
+          {
+            "type": "exp_nondec",
             "named": true
           }
         ]
       }
     }
-  },
-  {
-    "type": "byte",
-    "named": true,
-    "fields": {}
   },
   {
     "type": "call_exp",
@@ -741,6 +794,10 @@
             "named": true
           },
           {
+            "type": "do_exp",
+            "named": true
+          },
+          {
             "type": "exp_nullary",
             "named": true
           },
@@ -756,9 +813,13 @@
       }
     },
     "children": {
-      "multiple": false,
+      "multiple": true,
       "required": false,
       "types": [
+        {
+          "type": "parenthetical",
+          "named": true
+        },
         {
           "type": "typ_args",
           "named": true
@@ -779,11 +840,19 @@
             "named": true
           },
           {
+            "type": "pat_bin",
+            "named": true
+          },
+          {
             "type": "pat_obj",
             "named": true
           },
           {
             "type": "pat_tuple",
+            "named": true
+          },
+          {
+            "type": "pat_un",
             "named": true
           },
           {
@@ -833,11 +902,19 @@
             "named": true
           },
           {
+            "type": "pat_bin",
+            "named": true
+          },
+          {
             "type": "pat_obj",
             "named": true
           },
           {
             "type": "pat_tuple",
+            "named": true
+          },
+          {
+            "type": "pat_un",
             "named": true
           },
           {
@@ -880,22 +957,14 @@
     "fields": {},
     "children": {
       "multiple": false,
-      "required": false,
+      "required": true,
       "types": [
-        {
-          "type": "byte",
-          "named": true
-        },
         {
           "type": "escape",
           "named": true
         },
         {
           "type": "utf8_enc",
-          "named": true
-        },
-        {
-          "type": "utf8code",
           "named": true
         }
       ]
@@ -907,7 +976,7 @@
     "fields": {
       "label_name": {
         "multiple": false,
-        "required": true,
+        "required": false,
         "types": [
           {
             "type": "name",
@@ -958,6 +1027,10 @@
           },
           {
             "type": "call_exp",
+            "named": true
+          },
+          {
+            "type": "do_exp",
             "named": true
           },
           {
@@ -1087,6 +1160,10 @@
       "types": [
         {
           "type": "dec_field",
+          "named": true
+        },
+        {
+          "type": "parenthetical",
           "named": true
         },
         {
@@ -1255,6 +1332,42 @@
     }
   },
   {
+    "type": "dec_include",
+    "named": true,
+    "fields": {
+      "argument_value": {
+        "multiple": false,
+        "required": true,
+        "types": [
+          {
+            "type": "exp_nullary",
+            "named": true
+          }
+        ]
+      },
+      "mixin_name": {
+        "multiple": false,
+        "required": true,
+        "types": [
+          {
+            "type": "name",
+            "named": true
+          }
+        ]
+      }
+    },
+    "children": {
+      "multiple": false,
+      "required": false,
+      "types": [
+        {
+          "type": "system_cap",
+          "named": true
+        }
+      ]
+    }
+  },
+  {
     "type": "dec_let",
     "named": true,
     "fields": {
@@ -1270,7 +1383,7 @@
       },
       "value": {
         "multiple": false,
-        "required": true,
+        "required": false,
         "types": [
           {
             "type": "dec_nonvar",
@@ -1345,6 +1458,48 @@
     }
   },
   {
+    "type": "dec_mixin",
+    "named": true,
+    "fields": {
+      "parameter_pattern": {
+        "multiple": false,
+        "required": true,
+        "types": [
+          {
+            "type": "lit",
+            "named": true
+          },
+          {
+            "type": "parameter",
+            "named": true
+          },
+          {
+            "type": "pat_tuple",
+            "named": true
+          },
+          {
+            "type": "placeholder",
+            "named": true
+          }
+        ]
+      }
+    },
+    "children": {
+      "multiple": true,
+      "required": false,
+      "types": [
+        {
+          "type": "dec_field",
+          "named": true
+        },
+        {
+          "type": "system_cap",
+          "named": true
+        }
+      ]
+    }
+  },
+  {
     "type": "dec_obj",
     "named": true,
     "fields": {
@@ -1405,6 +1560,10 @@
       "types": [
         {
           "type": "dec_field",
+          "named": true
+        },
+        {
+          "type": "parenthetical",
           "named": true
         }
       ]
@@ -1502,7 +1661,7 @@
       },
       "value": {
         "multiple": false,
-        "required": true,
+        "required": false,
         "types": [
           {
             "type": "dec_nonvar",
@@ -1545,17 +1704,6 @@
         ]
       }
     }
-  },
-  {
-    "type": "doc_comment",
-    "named": true,
-    "extra": true,
-    "fields": {}
-  },
-  {
-    "type": "escape",
-    "named": true,
-    "fields": {}
   },
   {
     "type": "exp_annotated",
@@ -1605,6 +1753,10 @@
           "named": true
         },
         {
+          "type": "do_exp",
+          "named": true
+        },
+        {
           "type": "exp_annotated",
           "named": true
         },
@@ -1649,6 +1801,10 @@
           },
           {
             "type": "call_exp",
+            "named": true
+          },
+          {
+            "type": "do_exp",
             "named": true
           },
           {
@@ -1812,6 +1968,10 @@
             "named": true
           },
           {
+            "type": "do_exp",
+            "named": true
+          },
+          {
             "type": "exp_annotated",
             "named": true
           },
@@ -1959,6 +2119,10 @@
         },
         {
           "type": "debug_show",
+          "named": true
+        },
+        {
+          "type": "do_exp",
           "named": true
         },
         {
@@ -2136,6 +2300,10 @@
             "named": true
           },
           {
+            "type": "do_exp",
+            "named": true
+          },
+          {
             "type": "exp_nullary",
             "named": true
           },
@@ -2183,7 +2351,51 @@
         "required": true,
         "types": [
           {
+            "type": "array_exp",
+            "named": true
+          },
+          {
+            "type": "await_exp",
+            "named": true
+          },
+          {
+            "type": "awaitquest_exp",
+            "named": true
+          },
+          {
+            "type": "awaitstar_exp",
+            "named": true
+          },
+          {
+            "type": "call_exp",
+            "named": true
+          },
+          {
+            "type": "do_exp",
+            "named": true
+          },
+          {
+            "type": "exp_annotated",
+            "named": true
+          },
+          {
+            "type": "exp_bin",
+            "named": true
+          },
+          {
             "type": "exp_nullary",
+            "named": true
+          },
+          {
+            "type": "exp_post",
+            "named": true
+          },
+          {
+            "type": "exp_un",
+            "named": true
+          },
+          {
+            "type": "exp_variant",
             "named": true
           }
         ]
@@ -2243,7 +2455,51 @@
         "required": true,
         "types": [
           {
+            "type": "array_exp",
+            "named": true
+          },
+          {
+            "type": "await_exp",
+            "named": true
+          },
+          {
+            "type": "awaitquest_exp",
+            "named": true
+          },
+          {
+            "type": "awaitstar_exp",
+            "named": true
+          },
+          {
+            "type": "call_exp",
+            "named": true
+          },
+          {
+            "type": "do_exp",
+            "named": true
+          },
+          {
+            "type": "exp_annotated",
+            "named": true
+          },
+          {
+            "type": "exp_bin",
+            "named": true
+          },
+          {
             "type": "exp_nullary",
+            "named": true
+          },
+          {
+            "type": "exp_post",
+            "named": true
+          },
+          {
+            "type": "exp_un",
+            "named": true
+          },
+          {
+            "type": "exp_variant",
             "named": true
           }
         ]
@@ -2411,12 +2667,6 @@
     }
   },
   {
-    "type": "line_comment",
-    "named": true,
-    "extra": true,
-    "fields": {}
-  },
-  {
     "type": "loop_exp",
     "named": true,
     "fields": {
@@ -2511,6 +2761,10 @@
             "named": true
           },
           {
+            "type": "do_exp",
+            "named": true
+          },
+          {
             "type": "exp_nullary",
             "named": true
           },
@@ -2598,6 +2852,10 @@
           "named": true
         },
         {
+          "type": "do_exp",
+          "named": true
+        },
+        {
           "type": "exp_nullary",
           "named": true
         },
@@ -2647,6 +2905,10 @@
             "named": true
           },
           {
+            "type": "do_exp",
+            "named": true
+          },
+          {
             "type": "exp_nullary",
             "named": true
           },
@@ -2656,6 +2918,86 @@
           },
           {
             "type": "system_actor_class_exp",
+            "named": true
+          }
+        ]
+      }
+    }
+  },
+  {
+    "type": "null_coalesce_exp",
+    "named": true,
+    "fields": {
+      "left": {
+        "multiple": false,
+        "required": true,
+        "types": [
+          {
+            "type": "array_exp",
+            "named": true
+          },
+          {
+            "type": "call_exp",
+            "named": true
+          },
+          {
+            "type": "do_exp",
+            "named": true
+          },
+          {
+            "type": "exp_annotated",
+            "named": true
+          },
+          {
+            "type": "exp_bin",
+            "named": true
+          },
+          {
+            "type": "exp_nullary",
+            "named": true
+          },
+          {
+            "type": "exp_post",
+            "named": true
+          },
+          {
+            "type": "exp_un",
+            "named": true
+          },
+          {
+            "type": "exp_variant",
+            "named": true
+          },
+          {
+            "type": "system_actor_class_exp",
+            "named": true
+          }
+        ]
+      },
+      "op": {
+        "multiple": false,
+        "required": true,
+        "types": [
+          {
+            "type": "??",
+            "named": false
+          }
+        ]
+      },
+      "right": {
+        "multiple": false,
+        "required": true,
+        "types": [
+          {
+            "type": "dec_nonvar",
+            "named": true
+          },
+          {
+            "type": "dec_var",
+            "named": true
+          },
+          {
+            "type": "exp_nondec",
             "named": true
           }
         ]
@@ -2758,7 +3100,7 @@
     "fields": {},
     "children": {
       "multiple": true,
-      "required": true,
+      "required": false,
       "types": [
         {
           "type": "exp_field",
@@ -2785,6 +3127,41 @@
           }
         ]
       }
+    }
+  },
+  {
+    "type": "parenthetical",
+    "named": true,
+    "fields": {},
+    "children": {
+      "multiple": true,
+      "required": false,
+      "types": [
+        {
+          "type": "array_exp",
+          "named": true
+        },
+        {
+          "type": "call_exp",
+          "named": true
+        },
+        {
+          "type": "exp_field",
+          "named": true
+        },
+        {
+          "type": "exp_nullary",
+          "named": true
+        },
+        {
+          "type": "exp_post",
+          "named": true
+        },
+        {
+          "type": "system_actor_class_exp",
+          "named": true
+        }
+      ]
     }
   },
   {
@@ -2876,6 +3253,10 @@
         "multiple": false,
         "required": false,
         "types": [
+          {
+            "type": "and",
+            "named": false
+          },
           {
             "type": "or",
             "named": false
@@ -2996,7 +3377,7 @@
     "fields": {
       "field_name": {
         "multiple": false,
-        "required": true,
+        "required": false,
         "types": [
           {
             "type": "name",
@@ -3030,6 +3411,16 @@
           },
           {
             "type": "typ_un",
+            "named": true
+          }
+        ]
+      },
+      "type_name": {
+        "multiple": false,
+        "required": false,
+        "types": [
+          {
+            "type": "name",
             "named": true
           }
         ]
@@ -3118,6 +3509,10 @@
           },
           {
             "type": "parameter",
+            "named": true
+          },
+          {
+            "type": "pat_bin",
             "named": true
           },
           {
@@ -3351,7 +3746,51 @@
         "required": true,
         "types": [
           {
+            "type": "array_exp",
+            "named": true
+          },
+          {
+            "type": "await_exp",
+            "named": true
+          },
+          {
+            "type": "awaitquest_exp",
+            "named": true
+          },
+          {
+            "type": "awaitstar_exp",
+            "named": true
+          },
+          {
+            "type": "call_exp",
+            "named": true
+          },
+          {
+            "type": "do_exp",
+            "named": true
+          },
+          {
+            "type": "exp_annotated",
+            "named": true
+          },
+          {
+            "type": "exp_bin",
+            "named": true
+          },
+          {
             "type": "exp_nullary",
+            "named": true
+          },
+          {
+            "type": "exp_post",
+            "named": true
+          },
+          {
+            "type": "exp_un",
+            "named": true
+          },
+          {
+            "type": "exp_variant",
             "named": true
           }
         ]
@@ -3359,7 +3798,7 @@
     },
     "children": {
       "multiple": true,
-      "required": true,
+      "required": false,
       "types": [
         {
           "type": "case_exp",
@@ -3409,6 +3848,11 @@
         ]
       }
     }
+  },
+  {
+    "type": "system_cap",
+    "named": true,
+    "fields": {}
   },
   {
     "type": "text",
@@ -3940,6 +4384,10 @@
         "required": false,
         "types": [
           {
+            "type": "implicit",
+            "named": false
+          },
+          {
             "type": "name",
             "named": true
           }
@@ -4317,6 +4765,10 @@
           {
             "type": "?",
             "named": false
+          },
+          {
+            "type": "weak",
+            "named": false
           }
         ]
       }
@@ -4362,11 +4814,6 @@
   },
   {
     "type": "unop",
-    "named": true,
-    "fields": {}
-  },
-  {
-    "type": "utf8code",
     "named": true,
     "fields": {}
   },
@@ -4422,7 +4869,51 @@
         "required": true,
         "types": [
           {
+            "type": "array_exp",
+            "named": true
+          },
+          {
+            "type": "await_exp",
+            "named": true
+          },
+          {
+            "type": "awaitquest_exp",
+            "named": true
+          },
+          {
+            "type": "awaitstar_exp",
+            "named": true
+          },
+          {
+            "type": "call_exp",
+            "named": true
+          },
+          {
+            "type": "do_exp",
+            "named": true
+          },
+          {
+            "type": "exp_annotated",
+            "named": true
+          },
+          {
+            "type": "exp_bin",
+            "named": true
+          },
+          {
             "type": "exp_nullary",
+            "named": true
+          },
+          {
+            "type": "exp_post",
+            "named": true
+          },
+          {
+            "type": "exp_un",
+            "named": true
+          },
+          {
+            "type": "exp_variant",
             "named": true
           }
         ]
@@ -4451,6 +4942,10 @@
   },
   {
     "type": "#",
+    "named": false
+  },
+  {
+    "type": "#=",
     "named": false
   },
   {
@@ -4506,7 +5001,7 @@
     "named": false
   },
   {
-    "type": "**-",
+    "type": "**=",
     "named": false
   },
   {
@@ -4638,19 +5133,11 @@
     "named": false
   },
   {
-    "type": "@=",
+    "type": "??",
     "named": false
   },
   {
     "type": "[",
-    "named": false
-  },
-  {
-    "type": "\\",
-    "named": false
-  },
-  {
-    "type": "\\u{",
     "named": false
   },
   {
@@ -4694,6 +5181,15 @@
     "named": false
   },
   {
+    "type": "await?",
+    "named": false
+  },
+  {
+    "type": "block_comment",
+    "named": true,
+    "extra": true
+  },
+  {
     "type": "break",
     "named": false
   },
@@ -4730,8 +5226,17 @@
     "named": false
   },
   {
+    "type": "doc_comment",
+    "named": true,
+    "extra": true
+  },
+  {
     "type": "else",
     "named": false
+  },
+  {
+    "type": "escape",
+    "named": true
   },
   {
     "type": "false",
@@ -4766,6 +5271,10 @@
     "named": false
   },
   {
+    "type": "implicit",
+    "named": false
+  },
+  {
     "type": "implies",
     "named": false
   },
@@ -4775,6 +5284,10 @@
   },
   {
     "type": "in",
+    "named": false
+  },
+  {
+    "type": "include",
     "named": false
   },
   {
@@ -4790,7 +5303,16 @@
     "named": false
   },
   {
+    "type": "line_comment",
+    "named": true,
+    "extra": true
+  },
+  {
     "type": "loop",
+    "named": false
+  },
+  {
+    "type": "mixin",
     "named": false
   },
   {
@@ -4815,6 +5337,10 @@
   },
   {
     "type": "or",
+    "named": false
+  },
+  {
+    "type": "persistent",
     "named": false
   },
   {
@@ -4866,6 +5392,10 @@
     "named": false
   },
   {
+    "type": "transient",
+    "named": false
+  },
+  {
     "type": "true",
     "named": false
   },
@@ -4883,6 +5413,10 @@
   },
   {
     "type": "var",
+    "named": false
+  },
+  {
+    "type": "weak",
     "named": false
   },
   {

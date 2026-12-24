@@ -54,12 +54,12 @@ const _fish = (token) => seq("<", _list(token, ","), ">");
 // const WHITESPACE = /[ \r\n\t\f]/;
 const NAME = /[a-zA-Z_][0-9a-zA-Z_]*/;
 const DECIMAL_DIGIT = /[0-9]/;
-const HEX_DIGIT = /[0-9a-f-A-F]/;
 
 // const ASCII = /[\x00-\x7f]/u;
 // const ASCII_NO_NL = /[\x00-\x09\x0b-\x7f]/u;
 
 const ESCAPE = /[nrt\\'"]/;
+const ESCAPED = seq("\\", choice(ESCAPE, /[0-9a-fA-F]{2}/, /u\{[0-9a-fA-F][0-9a-fA-F_]*\}/));
 
 const DECIMAL_NUM = /[0-9][0-9_]*/;
 const HEX_NUM = /0x[0-9a-fA-F][0-9a-fA-F_]*/;
@@ -67,7 +67,7 @@ const HEX_NUM = /0x[0-9a-fA-F][0-9a-fA-F_]*/;
 const FLOAT = [
   /[0-9][0-9_]*\.(?:[0-9][0-9_]*)?/,
   /[0-9][0-9_]*(?:\.(?:[0-9][0-9_]*)?)?(?:e|E)(?:\+|-)?[0-9][0-9_]*/,
-  /0x[0-9a-fA-F][0-9a-fA-F_]*\.(?:[0-9a-fA-F][0-9a-fA-F_]*)/,
+  /0x[0-9a-fA-F][0-9a-fA-F_]*\.(?:[0-9a-fA-F][0-9a-fA-F_]*)?/,
   /0x[0-9a-fA-F][0-9a-fA-F_]*(?:\.(?:[0-9a-fA-F][0-9a-fA-F_]*)?)?(?:p|P)(?:\+|-)?[0-9a-fA-F][0-9a-fA-F_]*/,
 ];
 
@@ -101,6 +101,7 @@ const make_patternlike_rule_class = (wrapped_name_node_type, suf) => {
       "_pat_bin_raw",
       "pat_bin",
       "_pat_or",
+      "_pat_and",
       "_pat_annotated",
       "_pat_un_raw",
       "pat_un",
@@ -126,7 +127,8 @@ const make_patternlike_rule_class = (wrapped_name_node_type, suf) => {
 
     [nmap._pat_bin_raw]: ($) => choice(vmapf($, "_pat_un_raw"), vmapf($, "pat_bin")),
 
-    [nmap.pat_bin]: ($) => choice(vmapf($, "_pat_or"), vmapf($, "_pat_annotated")),
+    [nmap.pat_bin]: ($) => choice(vmapf($, "_pat_or"), vmapf($, "_pat_and"), vmapf($, "_pat_annotated")),
+    [nmap._pat_and]: ($) => prec.left(2, _binop(vmapf($, "_pat_bin_raw"), "and")),
     [nmap._pat_or]: ($) => prec.left(1, _binop(vmapf($, "_pat_bin_raw"), "or")),
     [nmap._pat_annotated]: ($) => seq(vmapf($, "_pat_bin_raw"), $._annotation),
 
@@ -151,10 +153,13 @@ const make_patternlike_rule_class = (wrapped_name_node_type, suf) => {
 
     [nmap.pat_obj]: ($) => seq("{", _list(vmapf($, "pat_field"), ";"), "}"),
     [nmap.pat_field]: ($) =>
-      seq(
-        field("field_name", $.name),
-        optional(seq(":", field("field_type_value", $._typ))),
-        optional(seq("=", field("value_pattern", vmapf($, "pat")))),
+      choice(
+        seq("type", field("type_name", $.name)),
+        seq(
+          field("field_name", $.name),
+          optional(seq(":", field("field_type_value", $._typ))),
+          optional(seq("=", field("value_pattern", vmapf($, "pat")))),
+        ),
       ),
 
     [nmap._pat_plain]: ($) =>
@@ -170,11 +175,58 @@ const make_patternlike_rule_class = (wrapped_name_node_type, suf) => {
   };
 };
 
+const ARITHMETIC_OPERATORS = [
+  ["implies", PREC.IMPLIES],
+  ["|>", PREC.PIPE],
+  ["or", PREC.OR],
+  ["and", PREC.AND],
+  ["+", PREC.ADDSUB],
+  ["-", PREC.ADDSUB],
+  ["*", PREC.MULDIV],
+  ["/", PREC.MULDIV],
+  ["%", PREC.MOD],
+  ["+%", PREC.ADDSUBWRAP],
+  ["-%", PREC.ADDSUBWRAP],
+  ["*%", PREC.MULWRAP],
+  ["|", PREC.BOR],
+  ["&", PREC.BAND],
+  ["^", PREC.BXOR],
+  ["#", PREC.CONCAT],
+  ["**", PREC.EXP],
+  ["**%", PREC.EXPWRAP],
+];
+
+const binaryOperators = ($, operand) =>
+  choice(
+    ...ARITHMETIC_OPERATORS.map(([s, p]) => prec.left(p, _binop(operand, s))),
+    // technically there's no precedence, but we need to resolve the conflict for the parser
+    // choose left
+    ...[
+      ["==", PREC.RELOP],
+      ["!=", PREC.RELOP],
+      [alias($._spaced_gt, " > "), PREC.RELOP],
+      [alias($._spaced_lt, " < "), PREC.RELOP],
+      ["<=", PREC.RELOP],
+      [">=", PREC.RELOP],
+      ["<<", PREC.BSHIFT],
+      [alias($._spaced_shr, " >>"), PREC.BSHIFT],
+      ["<<>", PREC.BROTATE],
+      ["<>>", PREC.BROTATE],
+    ].map(([s, p]) => prec(p, prec.left(p, _binop(operand, s)))),
+  );
+
 module.exports = grammar({
   name: "motoko",
 
   supertypes: ($) => [$.dec_nonvar, $.exp_nondec, $.lit, $.exp_nullary, $.typ_nullary],
   conflicts: ($) => [
+    [$._head, $.for_exp],
+    [$._exp_post_raw, $.exp_nondec],
+    [$.exp_nullary, $._head_atom],
+    [$.obj_composite, $._exp_un_raw],
+    [$.call_exp],
+    [$.exp_variant],
+    [$.block, $.object],
     // ~keep `{ x }` is both a block and a record; `prec.dynamic` on `block` picks the block.
     [$.exp_field, $._named_variable],
     // [$.exp_field, $.exp_nullary],
@@ -190,13 +242,9 @@ module.exports = grammar({
     $._text_literal_begin,
     $._text_literal_content,
     $._text_literal_end,
-    $._block_comment_begin,
-    $._block_comment_content,
-    $._block_comment_end,
-    $._line_comment_begin,
-    $._line_comment_content,
-    $._doc_comment_begin,
-    $._doc_comment_content,
+    $.block_comment,
+    $.line_comment,
+    $.doc_comment,
     // ~keep `>`, `<` and `>>` as binary operators need whitespace before them (and `>`/`<`
     // ~keep after). A token that starts with a space makes the generated lexer consume, not
     // ~keep skip, spaces before every token, so names would carry them ("func f" -> " f").
@@ -216,12 +264,24 @@ module.exports = grammar({
 
     block: ($) => prec.dynamic(1, seq("{", _list($._dec, ";"), "}")),
 
-    dec_var: ($) => seq("var", field("variable_name", $.name), optional($._annotation), "=", field("value", $._exp)),
+    // ~keep `var x : T;` and `let x : T;` declare without a value (enhanced migration).
+    dec_var: ($) =>
+      seq(
+        "var",
+        field("variable_name", $.name),
+        choice(seq(optional($._annotation), "=", field("value", $._exp)), $._annotation),
+      ),
     // _dec_var_typ: $ => _annotation("var", $._typ),
 
-    dec_nonvar: ($) => choice($.dec_let, $.dec_type, $.dec_obj, $.dec_func, $.dec_class),
+    dec_nonvar: ($) => choice($.dec_let, $.dec_type, $.dec_obj, $.dec_func, $.dec_class, $.dec_mixin, $.dec_include),
 
-    dec_let: ($) => seq("let", field("binding_pattern", $.pat), "=", field("value", $._exp)),
+    dec_mixin: ($) =>
+      seq("mixin", optional($.system_cap), field("parameter_pattern", $._pat_plain_fnparam), $._obj_body),
+    dec_include: ($) =>
+      seq("include", field("mixin_name", $.name), optional($.system_cap), field("argument_value", $.exp_nullary)),
+    system_cap: () => seq("<", "system", ">"),
+
+    dec_let: ($) => seq("let", field("binding_pattern", $.pat), optional(seq("=", field("value", $._exp)))),
 
     dec_let_else: ($) =>
       seq(
@@ -241,6 +301,8 @@ module.exports = grammar({
 
     dec_obj: ($) =>
       seq(
+        optional($.parenthetical),
+        optional("persistent"),
         field("sort", $.obj_sort),
         optional(field("object_name", $.name)),
         optional($._annotation),
@@ -269,7 +331,9 @@ module.exports = grammar({
 
     dec_class: ($) =>
       seq(
+        optional($.parenthetical),
         optional(field("opt", $.shared_pat_opt)),
+        optional("persistent"),
         optional(field("sort", $.obj_sort)),
         "class",
         optional(field("class_name", $.name)),
@@ -280,13 +344,12 @@ module.exports = grammar({
       ),
     _class_body: ($) => choice(seq("=", optional(field("object_name", $.name)), $._obj_body), $._obj_body),
 
-    object: ($) => seq("{", choice($._exp_obj_fields, $.obj_composite), "}"),
+    object: ($) => seq("{", optional(choice($._exp_obj_fields, $.obj_composite)), "}"),
     _exp_obj_fields: ($) => _list1($.exp_field, ";"),
 
     // prec 1 to resolve _exp_obj_compose and _exp_un_raw conflict
     // we want to prefer object composition when it is possible
-    obj_composite: ($) =>
-      prec(1, seq($._exp_post_raw, repeat($.obj_combination), choice($.obj_combination, $.obj_extension))),
+    obj_composite: ($) => seq($._exp_post_raw, repeat($.obj_combination), choice($.obj_combination, $.obj_extension)),
     obj_combination: ($) => seq("and", $._exp_post_raw),
     obj_extension: ($) => seq("with", $._exp_obj_fields),
     exp_field: ($) =>
@@ -335,6 +398,7 @@ module.exports = grammar({
       prec.left(
         PREC.CALL,
         seq(
+          optional($.parenthetical),
           field("invoked_value", $._exp_post_raw),
           // optional($._call_fish),
           optional($._inst),
@@ -343,12 +407,15 @@ module.exports = grammar({
       ),
     // _call_fish: $ => seq("<", _list($._typ, ","), ">"),
 
+    // ~keep `(with cycles = n) f()` and `(base with timeout = 1) async { }` attach message settings.
+    parenthetical: ($) => seq("(", optional($._exp_post_raw), "with", _list($.exp_field, ";"), ")"),
+
     system_actor_class_exp: ($) =>
       seq("(", "system", field("library_value", $._exp_post_raw), ".", field("field_name", $.name), ")"),
     unop: () => choice("-", "+", "^"),
     unassign: () => choice("+=", "-=", "^="),
 
-    _exp_un_raw: ($) => choice($._exp_post_raw, $.exp_variant, $.exp_un),
+    _exp_un_raw: ($) => choice($._exp_post_raw, $.exp_variant, $.exp_un, $.do_exp),
 
     exp_un: ($) =>
       choice($._exp_option, $._exp_unassign, $._exp_unop, $.actor, $.not, $.debug_show, $.to_candid, $.from_candid),
@@ -377,43 +444,7 @@ module.exports = grammar({
 
     _exp_bin_raw: ($) => choice($.exp_bin, $._exp_un_raw, $.exp_annotated),
 
-    exp_bin: ($) =>
-      choice(
-        ...[
-          ["implies", PREC.IMPLIES],
-          ["|>", PREC.PIPE],
-          ["or", PREC.OR],
-          ["and", PREC.AND],
-          ["+", PREC.ADDSUB],
-          ["-", PREC.ADDSUB],
-          ["*", PREC.MULDIV],
-          ["/", PREC.MULDIV],
-          ["%", PREC.MOD],
-          ["+%", PREC.ADDSUBWRAP],
-          ["-%", PREC.ADDSUBWRAP],
-          ["*%", PREC.MULWRAP],
-          ["|", PREC.BOR],
-          ["&", PREC.BAND],
-          ["^", PREC.BXOR],
-          ["#", PREC.CONCAT],
-          ["**", PREC.EXP],
-          ["**%", PREC.EXPWRAP],
-        ].map(([s, p]) => prec.left(p, _binop($._exp_bin_raw, s))),
-        // technically there's no precedence, but we need to resolve the conflict for the parser
-        // choose left
-        ...[
-          ["==", PREC.RELOP],
-          ["!=", PREC.RELOP],
-          [alias($._spaced_gt, " > "), PREC.RELOP],
-          [alias($._spaced_lt, " < "), PREC.RELOP],
-          ["<=", PREC.RELOP],
-          [">=", PREC.RELOP],
-          ["<<", PREC.BSHIFT],
-          [alias($._spaced_shr, " >>"), PREC.BSHIFT],
-          ["<<>", PREC.BROTATE],
-          ["<>>", PREC.BROTATE],
-        ].map(([s, p]) => prec(p, prec.left(p, _binop($._exp_bin_raw, s)))),
-      ),
+    exp_bin: ($) => binaryOperators($, $._exp_bin_raw),
     exp_annotated: ($) => prec.left(PREC.COLON, seq($._exp_bin_raw, $._annotation)),
 
     exp_nondec: ($) =>
@@ -434,6 +465,8 @@ module.exports = grammar({
         $.asyncstar_exp,
         $.await_exp,
         $.awaitstar_exp,
+        $.awaitquest_exp,
+        $.null_coalesce_exp,
         $.assert_exp,
         $.special_assert_exp,
         $.label_exp,
@@ -464,7 +497,8 @@ module.exports = grammar({
           "*=",
           "/=",
           "%=",
-          "**-",
+          "**=",
+          "#=",
           "+%=",
           "-%=",
           "*%=",
@@ -476,7 +510,6 @@ module.exports = grammar({
           ">>=",
           "<<>=",
           "<>>=",
-          "@=",
         ].map((s) =>
           prec.right(PREC.ASSIGN, seq(field("binding", $._exp_bin_raw), field("op", s), field("value", $._exp))),
         ),
@@ -484,13 +517,18 @@ module.exports = grammar({
 
     return_exp: ($) => prec.right(seq("return", optional(field("value", $._exp)))),
 
-    async_exp: ($) => seq("async", $.exp_nest),
+    async_exp: ($) => seq(optional($.parenthetical), "async", $.exp_nest),
 
     asyncstar_exp: ($) => seq("async*", field("value", $.exp_nest)),
 
     await_exp: ($) => seq("await", field("value", $.exp_nest)),
 
     awaitstar_exp: ($) => seq("await*", $.exp_nest),
+
+    awaitquest_exp: ($) => seq("await?", field("value", $.exp_nest)),
+
+    null_coalesce_exp: ($) =>
+      prec.right(PREC.ASSIGN, seq(field("left", $._exp_bin_raw), field("op", "??"), field("right", $._exp))),
 
     assert_exp: ($) => seq("assert", $.exp_nest),
 
@@ -515,21 +553,90 @@ module.exports = grammar({
     label_exp: ($) => seq("label", field("label_name", $.name), optional($._annotation), $.exp_nest),
     // _label_typ_exp: $ => _annotation("label", $._typ),
 
-    break_exp: ($) => seq("break", field("label_name", $.name), optional(field("value", $.exp_nullary))),
+    break_exp: ($) =>
+      prec.right(seq("break", optional(seq(field("label_name", $.name), optional(field("value", $._exp)))))),
 
-    continue_exp: ($) => seq("continue", field("label_name", $.name)),
+    continue_exp: ($) => prec.right(seq("continue", optional(field("label_name", $.name)))),
 
     debug_exp: ($) => seq("debug", $.exp_nest),
 
-    if_exp: ($) => prec(PREC.IF, seq("if", field("antecedent", $.exp_nullary), field("consequence", $.exp_nest))),
+    // ~keep `if c e` takes an atom; a longer head (`if a == b { }`) demands a braced body.
+    // ~keep A head never takes a record argument, so the `{` after it opens the body (as in Rust).
+    // ~keep The `_head_*` rules mirror the expression rules without the brace forms.
+    _head: ($) =>
+      choice(
+        alias($._head_bin, $.exp_bin),
+        alias($._head_annotated, $.exp_annotated),
+        alias($._head_un, $.exp_un),
+        alias($._head_exp_post, $.exp_post),
+        alias($._head_call, $.call_exp),
+        alias($._head_variant, $.exp_variant),
+        $.array_exp,
+        $.await_exp,
+        $.awaitstar_exp,
+        $.awaitquest_exp,
+        $.do_exp,
+      ),
+    _head_atom: ($) => choice($.lit, $.tuple, $.variable, $.placeholder, $.array_exp, $.do_exp),
+    _head_post: ($) => choice($._head_atom, alias($._head_exp_post, $.exp_post), alias($._head_call, $.call_exp)),
+    _head_exp_post: ($) =>
+      choice(alias($._head_indexer, $.member), alias($._head_member, $.member), alias($._head_bang, $.null_break_exp)),
+    _head_indexer: ($) =>
+      prec.left(PREC.INDEX, seq(field("indexed_value", $._head_post), field("indexer_value", $._exp_member_bracket))),
+    _head_member: ($) =>
+      prec.left(PREC.INDEX, seq(field("indexed_value", $._head_post), ".", field("key", $._exp_member_dot))),
+    _head_bang: ($) => prec.left(PREC.INDEX, seq(field("value", $._head_post), field("unary", "!"))),
+    _head_call: ($) =>
+      prec.left(
+        PREC.CALL,
+        seq(
+          field("invoked_value", $._head_post),
+          optional($._inst),
+          field("argument_value", choice($.tuple, $.lit, $.variable)),
+        ),
+      ),
+    _head_variant: ($) => prec.right(seq("#", field("variant_name", $.name), optional(field("value", $.tuple)))),
+    _head_operand: ($) => choice($._head_post, alias($._head_variant, $.exp_variant), alias($._head_un, $.exp_un)),
+    _head_un: ($) =>
+      prec.right(
+        PREC.EXPWRAP + 1,
+        choice(
+          seq(field("unary", "?"), $._head_operand),
+          seq($.unop, $._head_operand),
+          alias($._head_not, $.not),
+          alias($._head_debug_show, $.debug_show),
+          alias($._head_from_candid, $.from_candid),
+        ),
+      ),
+    _head_not: ($) => seq("not", $._head_operand),
+    _head_debug_show: ($) => seq("debug_show", field("value", $._head_operand)),
+    _head_from_candid: ($) => seq("from_candid", field("value", $._head_operand)),
+    _head_bin_operand: ($) =>
+      choice($._head_operand, alias($._head_bin, $.exp_bin), alias($._head_annotated, $.exp_annotated)),
+    _head_bin: ($) => binaryOperators($, $._head_bin_operand),
+    _head_annotated: ($) => prec.left(PREC.COLON, seq($._head_bin_operand, $._annotation)),
+
+    if_exp: ($) =>
+      prec.right(
+        PREC.IF,
+        seq(
+          "if",
+          choice(
+            seq(field("antecedent", $.exp_nullary), field("consequence", $.exp_nest)),
+            seq(field("antecedent", $._head), field("consequence", $.block)),
+          ),
+        ),
+      ),
 
     if_else_exp: ($) =>
-      prec(
+      prec.right(
         PREC.ELSE,
         seq(
           "if",
-          field("antecedent", $.exp_nullary),
-          field("consequence", $.exp_nest),
+          choice(
+            seq(field("antecedent", $.exp_nullary), field("consequence", $.exp_nest)),
+            seq(field("antecedent", $._head), field("consequence", $.block)),
+          ),
           "else",
           field("fallback", $.exp_nest),
         ),
@@ -538,17 +645,43 @@ module.exports = grammar({
     try_exp: ($) => prec(PREC.TRY, seq("try", field("body", $.exp_nest), $._try_alt)),
     _try_alt: ($) => prec.left(choice(seq($.catch_exp, optional($.finally_exp)), $.finally_exp)),
 
-    catch_exp: ($) => prec(PREC.CATCH, seq("catch", field("guard", $._pat_nullary), field("handler", $.exp_nest))),
+    catch_exp: ($) => prec(PREC.CATCH, seq("catch", field("guard", $._case_pat), field("handler", $.exp_nest))),
 
     finally_exp: ($) => prec(PREC.FINALLY, seq("finally", field("cleanup", $.exp_nest))),
 
     throw_exp: ($) => seq("throw", $.exp_nest),
 
-    switch_exp: ($) => seq("switch", field("control", $.exp_nullary), "{", _list1($.case_exp, ";"), "}"),
+    switch_exp: ($) =>
+      seq("switch", field("control", choice($.exp_nullary, $._head)), "{", repeat(seq($.case_exp, optional(";"))), "}"),
 
-    case_exp: ($) => seq("case", field("candidate", $._pat_nullary), field("consequence", $.exp_nest)),
+    case_exp: ($) => seq("case", field("candidate", $._case_pat), field("consequence", $.exp_nest)),
 
-    while_exp: ($) => seq("while", field("control", $.exp_nullary), field("body", $.exp_nest)),
+    // ~keep An unparenthesized case pattern must parenthesize a variant payload, so braces are the body.
+    _case_pat: ($) => choice($._pat_nullary, alias($._case_pat_un, $.pat_un), alias($._case_pat_bin, $.pat_bin)),
+    _case_pat_un: ($) =>
+      choice(
+        alias($._case_pat_variant, $.pat_variant),
+        seq(field("unary", "?"), field("option", $._case_pat)),
+        seq($.unop, $.lit),
+      ),
+    _case_pat_variant: ($) => prec.right(seq("#", field("variant_name", $.name), optional($.pat_tuple))),
+    _case_pat_bin: ($) =>
+      prec.left(
+        1,
+        seq(
+          field("left", $._case_pat),
+          choice(seq(field("op", choice("or", "and")), field("right", $._case_pat)), $._annotation),
+        ),
+      ),
+
+    while_exp: ($) =>
+      seq(
+        "while",
+        choice(
+          seq(field("control", $.exp_nullary), field("body", $.exp_nest)),
+          seq(field("control", $._head), field("body", $.block)),
+        ),
+      ),
 
     loop_exp: ($) => prec(PREC.LOOP, seq("loop", field("body", $.exp_nest))),
 
@@ -556,7 +689,18 @@ module.exports = grammar({
       prec(PREC.WHILE, seq("loop", field("loop_body", $.exp_nest), "while", field("while_body", $.exp_nest))),
 
     for_exp: ($) =>
-      seq("for", "(", field("binding_pattern", $.pat), "in", field("iterator", $._exp), ")", field("body", $.exp_nest)),
+      seq(
+        "for",
+        choice(
+          seq("(", field("binding_pattern", $.pat), "in", field("iterator", $._exp), ")", field("body", $.exp_nest)),
+          seq(
+            field("binding_pattern", $.pat),
+            "in",
+            field("iterator", choice($.exp_nullary, $._head, $.array_exp)),
+            field("body", $.block),
+          ),
+        ),
+      ),
 
     ignore_exp: ($) => seq("ignore", field("body", $.exp_nest)),
 
@@ -607,7 +751,8 @@ module.exports = grammar({
 
     typ_tuple: ($) => seq("(", _list($.typ_item, ","), ")"),
 
-    typ_item: ($) => seq(optional(seq(field("tuple_component_name", $.name), ":")), field("type_value", $._typ)),
+    typ_item: ($) =>
+      seq(optional(seq(field("tuple_component_name", choice($.name, "implicit")), ":")), field("type_value", $._typ)),
 
     typ_id: ($) => seq(choice(field("type_name", $.name), $._typ_id_member), optional($.typ_args)),
     _typ_id_member: ($) =>
@@ -625,7 +770,7 @@ module.exports = grammar({
 
     _typ_un_raw: ($) => choice($.typ_nullary, $.typ_un),
 
-    typ_un: ($) => seq(field("unary", "?"), $._typ_un_raw),
+    typ_un: ($) => seq(field("unary", choice("?", "weak")), $._typ_un_raw),
 
     _typ_pre_raw: ($) => choice($._typ_un_raw, $.typ_pre),
 
@@ -675,7 +820,7 @@ module.exports = grammar({
     bool: () => choice("true", "false"),
 
     vis: ($) => choice("private", "public", "system"),
-    stab: () => choice("flexible", "stable"),
+    stab: () => choice("flexible", "stable", "transient"),
 
     obj_sort: () => choice("object", "actor", "module"),
 
@@ -689,25 +834,17 @@ module.exports = grammar({
     float: () => choice(...FLOAT),
 
     // utf8_enc: () => choice(...UTF8_ENC),
-    utf8_enc: () => /./u,
 
     // _utf8: $ => choice(ASCII, $.utf8_enc),
     // _utf8_no_nl: $ => choice(ASCII_NO_NL, $.utf8_enc),
 
-    escape: () => seq("\\", token.immediate(ESCAPE)),
-    byte: () => seq("\\", token.immediate(HEX_DIGIT), token.immediate(HEX_DIGIT)),
-    utf8code: () => seq("\\u{", token.immediate(HEX_NUM), token.immediate("}")),
+    escape: () => token(ESCAPED),
 
-    character: ($) => choice(/[^"\\\x00-\x1f\x7f-\xff]/, $.utf8_enc, $.escape, $.byte, $.utf8code),
+    // ~keep Every part of a char is immediate, or the space in `' '` would be skipped as an extra.
+    character: ($) => choice(alias(token.immediate(/[^\\]/u), $.utf8_enc), alias(token.immediate(ESCAPED), $.escape)),
 
     char: ($) => seq("'", $.character, token.immediate("'")),
 
     text: ($) => seq($._text_literal_begin, repeat(choice($.escape, $._text_literal_content)), $._text_literal_end),
-
-    block_comment: ($) => seq($._block_comment_begin, $._block_comment_content, $._block_comment_end),
-
-    line_comment: ($) => seq($._line_comment_begin, $._line_comment_content),
-
-    doc_comment: ($) => seq($._doc_comment_begin, $._doc_comment_content),
   },
 });

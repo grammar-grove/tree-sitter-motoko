@@ -1,0 +1,255 @@
+
+=======================================
+Empty and unterminated-looking comments
+=======================================
+
+/**/
+let a = 1;
+//
+let b = 2;
+/***/
+/* outer /* inner */ still outer */
+"// not a comment";
+
+---
+
+(prog
+  (block_comment)
+  (dec_let
+    binding_pattern: (pat
+      (variable
+        variable_name: (name)))
+    value: (nat))
+  (line_comment)
+  (dec_let
+    binding_pattern: (pat
+      (variable
+        variable_name: (name)))
+    value: (nat))
+  (block_comment)
+  (block_comment)
+  (text))
+
+=============================================
+Bytes, unicode escapes and spaces in literals
+=============================================
+
+"\00\ff\u{1f600}";
+' ';
+'\u{41}';
+
+---
+
+(prog
+  (text
+    (escape)
+    (escape)
+    (escape))
+  (char
+    (utf8_enc))
+  (char
+    (escape)))
+
+=======================================================
+Stability, persistence and declarations without a value
+=======================================================
+
+persistent actor A {
+  transient var c = 1;
+  stable let d : Nat;
+  var e : [var Text];
+  type W = weak Blob;
+};
+
+---
+
+(prog
+  (dec_obj
+    sort: (obj_sort)
+    object_name: (name)
+    (dec_field
+      stability: (stab)
+      (dec_var
+        variable_name: (name)
+        value: (nat)))
+    (dec_field
+      stability: (stab)
+      (dec_let
+        binding_pattern: (pat
+          (pat_bin
+            (variable
+              variable_name: (name))
+            type_annotation: (typ_id
+              type_name: (name))))))
+    (dec_field
+      (dec_var
+        variable_name: (name)
+        type_annotation: (typ_array
+          type_value: (typ_id
+            type_name: (name)))))
+    (dec_field
+      (dec_type
+        type_name: (name)
+        type_value: (typ_un
+          (typ_id
+            type_name: (name)))))))
+
+====================================
+Braced heads take no record argument
+====================================
+
+while i < 10 { };
+if f(x) == 1 { y };
+for k in m.keys() { };
+switch n.kind { case ?v { v }; case #none 0 };
+
+---
+
+(prog
+  (while_exp
+    control: (exp_bin
+      left: (variable
+        variable_name: (name))
+      right: (nat))
+    body: (block))
+  (if_exp
+    antecedent: (exp_bin
+      left: (call_exp
+        invoked_value: (variable
+          variable_name: (name))
+        argument_value: (tuple
+          (variable
+            variable_name: (name))))
+      right: (nat))
+    consequence: (block
+      (variable
+        variable_name: (name))))
+  (for_exp
+    binding_pattern: (pat
+      (variable
+        variable_name: (name)))
+    iterator: (call_exp
+      invoked_value: (exp_post
+        (member
+          indexed_value: (variable
+            variable_name: (name))
+          key: (name)))
+      argument_value: (tuple))
+    body: (block))
+  (switch_exp
+    control: (exp_post
+      (member
+        indexed_value: (variable
+          variable_name: (name))
+        key: (name)))
+    (case_exp
+      candidate: (pat_un
+        option: (variable
+          variable_name: (name)))
+      consequence: (block
+        (variable
+          variable_name: (name))))
+    (case_exp
+      candidate: (pat_un
+        (pat_variant
+          variant_name: (name)))
+      consequence: (nat))))
+
+========================================
+Parentheticals, coalescing, and patterns
+========================================
+
+(with cycles = 1) f();
+let a = b ?? c;
+func g((x : Nat) and y) { break; continue; };
+label l loop { break l h(1) };
+
+---
+
+(prog
+  (call_exp
+    (parenthetical
+      (exp_field
+        field_name: (name)
+        value: (nat)))
+    invoked_value: (variable
+      variable_name: (name))
+    argument_value: (tuple))
+  (dec_let
+    binding_pattern: (pat
+      (variable
+        variable_name: (name)))
+    value: (null_coalesce_exp
+      left: (variable
+        variable_name: (name))
+      right: (variable
+        variable_name: (name))))
+  (dec_func
+    function_name: (name)
+    parameter_pattern: (pat_tuple
+      (pat_bin
+        left: (pat_tuple
+          (pat_bin
+            (parameter
+              parameter_name: (name))
+            type_annotation: (typ_id
+              type_name: (name))))
+        right: (parameter
+          parameter_name: (name))))
+    body: (block
+      (break_exp)
+      (continue_exp)))
+  (label_exp
+    label_name: (name)
+    (loop_exp
+      body: (block
+        (break_exp
+          label_name: (name)
+          value: (call_exp
+            invoked_value: (variable
+              variable_name: (name))
+            argument_value: (tuple
+              (nat))))))))
+
+======
+Mixins
+======
+
+mixin(a : Nat) { public func f() {} };
+include M(1);
+
+---
+
+(prog
+  (dec_mixin
+    parameter_pattern: (pat_tuple
+      (pat_bin
+        (parameter
+          parameter_name: (name))
+        type_annotation: (typ_id
+          type_name: (name))))
+    (dec_field
+      visibility: (vis)
+      (dec_func
+        function_name: (name)
+        parameter_pattern: (pat_tuple)
+        body: (block))))
+  (dec_include
+    mixin_name: (name)
+    argument_value: (tuple
+      (nat))))
+
+============
+Type imports
+============
+
+import { type T } "lib";
+
+---
+
+(prog
+  (imp
+    module_pattern: (pat_obj
+      (pat_field
+        type_name: (name)))
+    module_path: (text)))
