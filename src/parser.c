@@ -6,7 +6,7 @@
 #pragma GCC diagnostic ignored "-Wmissing-field-initializers"
 #endif
 
-#define LANGUAGE_VERSION 14
+#define LANGUAGE_VERSION 15
 #define STATE_COUNT 1297
 #define LARGE_STATE_COUNT 352
 #define SYMBOL_COUNT 338
@@ -17,7 +17,7 @@
 #define MAX_ALIAS_SEQUENCE_LENGTH 8
 #define MAX_RESERVED_WORD_SET_SIZE 0
 #define PRODUCTION_ID_COUNT 150
-#define SUPERTYPE_COUNT 0
+#define SUPERTYPE_COUNT 5
 
 enum ts_symbol_identifiers {
   sym_name = 1,
@@ -4533,6 +4533,85 @@ static const TSStateId ts_primary_state_ids[STATE_COUNT] = {
   [1296] = 1296,
 };
 
+static const TSSymbol ts_supertype_symbols[SUPERTYPE_COUNT] = {
+  sym_dec_nonvar,
+  sym_exp_nondec,
+  sym_exp_nullary,
+  sym_lit,
+  sym_typ_nullary,
+};
+
+static const TSMapSlice ts_supertype_map_slices[] = {
+  [sym_dec_nonvar] = {.index = 0, .length = 5},
+  [sym_exp_nondec] = {.index = 5, .length = 33},
+  [sym_exp_nullary] = {.index = 38, .length = 5},
+  [sym_lit] = {.index = 43, .length = 6},
+  [sym_typ_nullary] = {.index = 49, .length = 6},
+};
+
+static const TSSymbol ts_supertype_map_entries[] = {
+  [0] =
+    sym_dec_class,
+    sym_dec_func,
+    sym_dec_let,
+    sym_dec_obj,
+    sym_dec_type,
+  [5] =
+    sym_array_exp,
+    sym_assert_exp,
+    sym_assign_exp,
+    sym_async_exp,
+    sym_asyncstar_exp,
+    sym_await_exp,
+    sym_awaitstar_exp,
+    sym_binassign_exp,
+    sym_break_exp,
+    sym_call_exp,
+    sym_continue_exp,
+    sym_debug_exp,
+    sym_do_exp,
+    sym_exp_annotated,
+    sym_exp_bin,
+    sym_exp_nullary,
+    sym_exp_post,
+    sym_exp_un,
+    sym_exp_variant,
+    sym_for_exp,
+    sym_if_else_exp,
+    sym_if_exp,
+    sym_ignore_exp,
+    sym_label_exp,
+    sym_loop_exp,
+    sym_loop_while_exp,
+    sym_return_exp,
+    sym_special_assert_exp,
+    sym_switch_exp,
+    sym_system_actor_class_exp,
+    sym_throw_exp,
+    sym_try_exp,
+    sym_while_exp,
+  [38] =
+    sym_lit,
+    sym_object,
+    sym_placeholder,
+    sym_tuple,
+    sym_variable,
+  [43] =
+    anon_sym_null,
+    sym_bool,
+    sym_char,
+    sym_float,
+    sym_nat,
+    sym_text,
+  [49] =
+    sym_typ_array,
+    sym_typ_id,
+    sym_typ_obj,
+    sym_typ_prim,
+    sym_typ_tuple,
+    sym_typ_variant,
+};
+
 static bool ts_lex(TSLexer *lexer, TSStateId state) {
   START_LEXER();
   eof = lexer->eof(lexer);
@@ -6672,7 +6751,7 @@ static bool ts_lex_keywords(TSLexer *lexer, TSStateId state) {
   }
 }
 
-static const TSLexMode ts_lex_modes[STATE_COUNT] = {
+static const TSLexerMode ts_lex_modes[STATE_COUNT] = {
   [0] = {.lex_state = 0, .external_lex_state = 1},
   [1] = {.lex_state = 37, .external_lex_state = 2},
   [2] = {.lex_state = 2, .external_lex_state = 2},
@@ -77531,6 +77610,7 @@ TS_PUBLIC const TSLanguage *tree_sitter_motoko(void) {
     .state_count = STATE_COUNT,
     .large_state_count = LARGE_STATE_COUNT,
     .production_id_count = PRODUCTION_ID_COUNT,
+    .supertype_count = SUPERTYPE_COUNT,
     .field_count = FIELD_COUNT,
     .max_alias_sequence_length = MAX_ALIAS_SEQUENCE_LENGTH,
     .parse_table = &ts_parse_table[0][0],
@@ -77541,6 +77621,9 @@ TS_PUBLIC const TSLanguage *tree_sitter_motoko(void) {
     .field_names = ts_field_names,
     .field_map_slices = ts_field_map_slices,
     .field_map_entries = ts_field_map_entries,
+    .supertype_map_slices = ts_supertype_map_slices,
+    .supertype_map_entries = ts_supertype_map_entries,
+    .supertype_symbols = ts_supertype_symbols,
     .symbol_metadata = ts_symbol_metadata,
     .public_symbol_map = ts_symbol_map,
     .alias_map = ts_non_terminal_alias_map,
@@ -77559,6 +77642,13 @@ TS_PUBLIC const TSLanguage *tree_sitter_motoko(void) {
       tree_sitter_motoko_external_scanner_deserialize,
     },
     .primary_state_ids = ts_primary_state_ids,
+    .name = "motoko",
+    .max_reserved_word_set_size = 0,
+    .metadata = {
+      .major_version = 1,
+      .minor_version = 1,
+      .patch_version = 3,
+    },
   };
   return &language;
 }
