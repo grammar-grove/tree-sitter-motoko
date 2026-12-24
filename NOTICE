@@ -8,6 +8,8 @@ Modifications were made to upstream's files at commit a172fd1ddc09b9c3806c0d6ecd
 
 - grammar.js, src/scanner.c: the spaced binary operators " > ", " < " and " >>" are lexed by the external scanner, so
   that names no longer include the preceding space (changed by tree-sitter-language-pack, Kreuzberg, Inc.).
+- grammar.js: a brace-delimited function, branch or loop body is a block, not a record.
+- src/scanner.c: the serialized state length and its reset.
 - grammar.js, src/scanner.c, queries/highlights.scm: line endings and formatting. queries/highlights.scm was
   helix-queries/highlights.scm.
 - tree-sitter.json: metadata updated. The files under src/ other than scanner.c are regenerated.

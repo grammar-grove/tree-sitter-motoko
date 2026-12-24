@@ -35,6 +35,8 @@ struct MotokoScanner {
 
 static const size_t MOSCSIZE = sizeof(struct MotokoScanner);
 
+enum { SERIALIZED_SIZE = 2 };
+
 void *tree_sitter_motoko_external_scanner_create() {
     struct MotokoScanner *mosc = ts_malloc(MOSCSIZE);
 
@@ -54,18 +56,19 @@ void tree_sitter_motoko_external_scanner_reset(void *p) {
 }
 unsigned tree_sitter_motoko_external_scanner_serialize(void *p, char *buffer) {
     struct MotokoScanner *mosc = p;
-
-    buffer[0] = mosc->mode;
-    buffer[1] = mosc->block_comment_depth;
-
-    return MOSCSIZE;
+    buffer[0] = (char)mosc->mode;
+    buffer[1] = (char)mosc->block_comment_depth;
+    return SERIALIZED_SIZE;
 }
-void tree_sitter_motoko_external_scanner_deserialize(void *p, const char *buffer, unsigned n) {
-    if (n == MOSCSIZE) {
-        struct MotokoScanner *mosc = p;
 
+// ~keep The runtime passes length 0 to restore the initial state.
+void tree_sitter_motoko_external_scanner_deserialize(void *p, const char *buffer, unsigned n) {
+    struct MotokoScanner *mosc = p;
+    mosc->mode = NONE;
+    mosc->block_comment_depth = 0;
+    if (n == SERIALIZED_SIZE) {
         mosc->mode = buffer[0];
-        mosc->block_comment_depth = buffer[1];
+        mosc->block_comment_depth = (uint8_t)buffer[1];
     }
 }
 

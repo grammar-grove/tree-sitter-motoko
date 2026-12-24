@@ -1,0 +1,88 @@
+================================================================================
+Function body in braces is a block
+================================================================================
+
+func get() : async Nat { count };
+func peek() { count };
+
+--------------------------------------------------------------------------------
+
+(prog
+  (dec_func
+    (name)
+    (pat_tuple)
+    (typ_pre
+      (typ_async
+        (typ_id
+          (name))))
+    (block
+      (variable
+        (name))))
+  (dec_func
+    (name)
+    (pat_tuple)
+    (block
+      (variable
+        (name)))))
+
+================================================================================
+Branch and loop bodies in braces are blocks
+================================================================================
+
+if c { a } else { b };
+while c { tick };
+
+--------------------------------------------------------------------------------
+
+(prog
+  (if_else_exp
+    (variable
+      (name))
+    (block
+      (variable
+        (name)))
+    (block
+      (variable
+        (name))))
+  (while_exp
+    (variable
+      (name))
+    (block
+      (variable
+        (name)))))
+
+================================================================================
+Braces after an equals sign are a record
+================================================================================
+
+func f() = { count };
+let r = { count };
+if c { x = 1 } else { x = 2 };
+
+--------------------------------------------------------------------------------
+
+(prog
+  (dec_func
+    (name)
+    (pat_tuple)
+    (object
+      (exp_field
+        (name))))
+  (dec_let
+    (pat
+      (variable
+        (name)))
+    (object
+      (exp_field
+        (name))))
+  (if_else_exp
+    (variable
+      (name))
+    (object
+      (exp_field
+        (name)
+        (nat)))
+    (object
+      (exp_field
+        (name)
+        (nat)))))

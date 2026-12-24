@@ -175,6 +175,8 @@ module.exports = grammar({
 
   supertypes: ($) => [$.dec_nonvar, $.exp_nondec, $.lit, $.exp_nullary, $.typ_nullary],
   conflicts: ($) => [
+    // ~keep `{ x }` is both a block and a record; `prec.dynamic` on `block` picks the block.
+    [$.exp_field, $._named_variable],
     // [$.exp_field, $.exp_nullary],
     // [$._exp_obj_compose, $._exp_un_raw],
     // [$._dec_var_typ, $._exp_field_typ],
@@ -212,7 +214,7 @@ module.exports = grammar({
 
     _dec: ($) => choice($.dec_var, $.dec_nonvar, $.exp_nondec, $.dec_let_else),
 
-    block: ($) => seq("{", _list($._dec, ";"), "}"),
+    block: ($) => prec.dynamic(1, seq("{", _list($._dec, ";"), "}")),
 
     dec_var: ($) => seq("var", field("variable_name", $.name), optional($._annotation), "=", field("value", $._exp)),
     // _dec_var_typ: $ => _annotation("var", $._typ),
@@ -258,8 +260,8 @@ module.exports = grammar({
           optional($.typ_params_opt),
           field("parameter_pattern", $._pat_plain_fnparam),
           optional($._annotation),
-          optional("="),
-          field("body", $.exp_nest),
+          // ~keep Without `=` braces are a block; after `=` they are a record where possible.
+          choice(seq("=", field("body", choice($._exp, prec.dynamic(-2, $.block)))), field("body", $.exp_nest)),
         ),
       ),
 
@@ -287,17 +289,12 @@ module.exports = grammar({
       prec(1, seq($._exp_post_raw, repeat($.obj_combination), choice($.obj_combination, $.obj_extension))),
     obj_combination: ($) => seq("and", $._exp_post_raw),
     obj_extension: ($) => seq("with", $._exp_obj_fields),
-    // prec 2 to resolve exp_field and exp_nullary conflict
-    // we want to interpret as object when it is possible
     exp_field: ($) =>
-      prec(
-        2,
-        seq(
-          optional(token(prec(2, "var"))),
-          field("field_name", $.name),
-          optional($._annotation),
-          optional(seq("=", field("value", $._exp))),
-        ),
+      seq(
+        optional(token(prec(2, "var"))),
+        field("field_name", $.name),
+        optional($._annotation),
+        optional(seq("=", field("value", $._exp))),
       ),
 
     tuple: ($) => seq("(", _list($._exp, ","), ")"),
