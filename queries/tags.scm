@@ -3,24 +3,21 @@
 ; local. Functions in an actor, object or class body are methods; in a module, functions.
 
 (dec_obj
-  sort: (obj_sort) @_sort
-  object_name: (name) @name
-  (#eq? @_sort "module")) @definition.module
+  sort: (obj_sort "module")
+  object_name: (name) @name) @definition.module
 
 (dec_obj
-  sort: (obj_sort) @_sort
-  object_name: (name) @name
-  (#not-eq? @_sort "module")) @definition.class
+  sort: (obj_sort ["object" "actor"])
+  object_name: (name) @name) @definition.class
 
 (dec_class
   class_name: (name) @name) @definition.class
 
 (dec_obj
-  sort: (obj_sort) @_sort
+  sort: (obj_sort ["object" "actor"])
   (dec_field
     (dec_func
-      function_name: (name) @name) @definition.method)
-  (#not-eq? @_sort "module"))
+      function_name: (name) @name) @definition.method))
 
 (dec_class
   (dec_field
