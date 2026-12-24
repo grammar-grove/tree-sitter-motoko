@@ -81,6 +81,24 @@ const FLOAT = [
 //   /[\xf1-\xf3][\x80-\xbf]{3}/u
 // ];
 
+const PATTERN_RULES = [
+  "pat",
+  "_pat_bin_raw",
+  "pat_bin",
+  "_pat_or",
+  "_pat_and",
+  "_pat_annotated",
+  "_pat_un_raw",
+  "pat_un",
+  /*"_pat_variant",*/ "_pat_variant_nullary",
+  "_pat_option",
+  "_pat_nullary",
+  "pat_obj",
+  "pat_field",
+  "_pat_plain",
+  "pat_tuple",
+];
+
 /*
 Two variants of very similar pattern-like rules exist.
 The rules are invariant except for the 'wrapped name node type' (i.e. "xyz") of:
@@ -96,23 +114,7 @@ const make_patternlike_rule_class = (wrapped_name_node_type, suf) => {
   const nonstd = suf !== "";
 
   const nmap = Object.fromEntries(
-    [
-      "pat",
-      "_pat_bin_raw",
-      "pat_bin",
-      "_pat_or",
-      "_pat_and",
-      "_pat_annotated",
-      "_pat_un_raw",
-      "pat_un",
-      /*"_pat_variant",*/ "_pat_variant_nullary",
-      "_pat_option",
-      "_pat_nullary",
-      "pat_obj",
-      "pat_field",
-      "_pat_plain",
-      "pat_tuple",
-    ].map((rule_name) => [
+    PATTERN_RULES.map((rule_name) => [
       rule_name,
       `${nonstd && rule_name.charAt(0) !== "_" ? "_" : ""}${rule_name}${suf ? `_${suf}` : ""}`,
     ]),
