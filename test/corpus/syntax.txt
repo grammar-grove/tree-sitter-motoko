@@ -1,4 +1,3 @@
-
 =======================================
 Empty and unterminated-looking comments
 =======================================
@@ -253,3 +252,30 @@ import { type T } "lib";
       (pat_field
         type_name: (name)))
     module_path: (text)))
+
+=======================================
+Privileged identifiers
+=======================================
+
+type @Iter = { next : () -> ?@ErrorCode };
+let t = @setTimer;
+
+---
+
+(prog
+  (dec_type
+    (name)
+    (typ_obj
+      (typ_member
+        (name)
+        (typ_func
+          (typ_tuple)
+          (typ_un
+            (typ_id
+              (name)))))))
+  (dec_let
+    (pat
+      (variable
+        (name)))
+    (variable
+      (name))))

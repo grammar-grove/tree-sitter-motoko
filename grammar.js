@@ -52,7 +52,8 @@ const _binop = (token, op) => seq(field("left", token), field("op", op), field("
 const _fish = (token) => seq("<", _list(token, ","), ">");
 
 // const WHITESPACE = /[ \r\n\t\f]/;
-const NAME = /[a-zA-Z_][0-9a-zA-Z_]*/;
+// `@` marks a privileged identifier, which the compiler's prelude and tests use.
+const NAME = /@?[a-zA-Z_][0-9a-zA-Z_]*/;
 const DECIMAL_DIGIT = /[0-9]/;
 
 // const ASCII = /[\x00-\x7f]/u;

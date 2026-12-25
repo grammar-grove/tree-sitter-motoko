@@ -8757,7 +8757,7 @@
     },
     "name": {
       "type": "PATTERN",
-      "value": "[a-zA-Z_][0-9a-zA-Z_]*"
+      "value": "@?[a-zA-Z_][0-9a-zA-Z_]*"
     },
     "nat": {
       "type": "CHOICE",

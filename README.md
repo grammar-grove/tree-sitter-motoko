@@ -33,9 +33,8 @@ pins commits by SHA.
 
 ## Known limitations
 
-- Privileged `@` identifiers (`@Iter`, `@text_of_Nat`), used only by the compiler's own prelude and tests, are errors.
-- `moc` reads `f [x]`, `f -x` and `f #tag` differently depending on the spaces; the grammar does not, so such code after
-  a bare `if`, `while` or `switch` head can get another tree than the compiler's.
+- `moc` reads `f [x]`, `f -x` and `f #tag` differently depending on the spaces; the grammar does not, so it accepts some
+  spacings after a bare `if`, `while` or `switch` head that the compiler rejects.
 - `.most` stable signature files are not Motoko programs and are not parsed.
 
 ## License
