@@ -35,7 +35,8 @@ pins commits by SHA.
 
 - `moc` reads `f [x]`, `f -x` and `f #tag` differently depending on the spaces; the grammar does not, so it accepts some
   spacings after a bare `if`, `while` or `switch` head that the compiler rejects.
-- `.most` stable signature files are not Motoko programs and are not parsed.
+- `.most` stable signature files are not supported as a format: a signature that is a single `actor` of stable fields
+  happens to parse as a program, the two-actor form of a migration does not.
 
 ## License
 
